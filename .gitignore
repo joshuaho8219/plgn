@@ -11,6 +11,7 @@
 !/docs
 !/scripts
 !/tests
+!/installer
 !.clang-format
 !.gersemirc
 !.gitignore

@@ -33,7 +33,7 @@
 .EXAMPLE
     .\install-windows.ps1
 .EXAMPLE
-    .\install-windows.ps1 -Zip .\multistream-sync-1.0.0-windows-x64.zip -Sha256 <hash>
+    .\install-windows.ps1 -Zip .\multistream-sync-<version>-windows-x64.zip -Sha256 <hash>
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(

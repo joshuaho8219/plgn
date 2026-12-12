@@ -44,14 +44,28 @@ jobs:
           config: RelWithDebInfo
           package: false
 
+      - name: Build installer (Inno Setup)
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+          }
+          $name = '${{ steps.setup.outputs.pluginName }}'
+          $version = '${{ steps.setup.outputs.pluginVersion }}'
+          & $iscc /Qp "/DAppVersion=$version" "/DSourceDir=$PWD\release\RelWithDebInfo\$name" "/DOutputDir=$PWD\release" "/DRepoRoot=$PWD" installer\multistream-sync.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+          Get-Item "release/$name-$version-windows-x64-setup.exe"
+
       - name: SHA-256 checksums
         run: |
           $name = '${{ steps.setup.outputs.pluginName }}'
           $dll = Get-Item "release/RelWithDebInfo/$name/$name.dll"
           $zip = Get-Item "release/$name-*-windows-x64.zip"
+          $exe = Get-Item "release/$name-*-windows-x64-setup.exe"
           Copy-Item $dll.FullName "release/$name.dll"
           $lines = @()
-          foreach ($f in @((Get-Item "release/$name.dll"), $zip)) {
+          foreach ($f in @($exe, $zip, (Get-Item "release/$name.dll"))) {
             $h = (Get-FileHash -Algorithm SHA256 -Path $f.FullName).Hash.ToLowerInvariant()
             $lines += "$h  $($f.Name)"
             Write-Output "::notice title=SHA-256 $($f.Name)::$h"
@@ -68,6 +82,7 @@ jobs:
         with:
           name: ${{ steps.setup.outputs.pluginName }}-${{ steps.setup.outputs.pluginVersion }}-windows-x64-${{ github.sha }}
           path: |
+            release/${{ steps.setup.outputs.pluginName }}-*-windows-x64-setup.exe
             release/${{ steps.setup.outputs.pluginName }}-*-windows-x64.zip
             release/${{ steps.setup.outputs.pluginName }}.dll
             release/SHA256SUMS.txt
@@ -120,11 +135,21 @@ jobs:
           {
             awk '/^## /{if(found)exit} /^## '"${{ steps.meta.outputs.version }}"' /{found=1;next} found' CHANGELOG.md
             echo
+            v="${{ steps.meta.outputs.version }}"
             echo "### Install"
             echo
-            echo "Windows x64, OBS Studio 32 or newer (tested with 33.0.3) and Aitum Multistream 1.0.10."
-            echo "Extract the ZIP and copy the \`multistream-sync\` folder to \`C:\\ProgramData\\obs-studio\\plugins\\\`,"
-            echo "or use \`scripts/install-windows.ps1\`. See the README for details and removal."
+            echo "Requires Windows 10/11 x64, OBS Studio 32 or newer (tested with 33.0.3) and Aitum Multistream 1.0.10."
+            echo
+            echo "1. Close OBS."
+            echo "2. Download and run **\`multistream-sync-${v}-windows-x64-setup.exe\`**, then click **Install**."
+            echo "3. Start OBS and open **Docks → Multistream Sync**."
+            echo
+            echo "The installer is not code-signed, so Windows SmartScreen may show *Windows protected your PC*:"
+            echo "click **More info → Run anyway**. Compare the file's SHA-256 below if you want to verify it."
+            echo "To remove the plugin: Windows Settings → Apps → Installed apps → *Multistream Sync for OBS Studio* → Uninstall."
+            echo
+            echo "Prefer no installer? Extract \`multistream-sync-${v}-windows-x64.zip\` and copy its"
+            echo "\`multistream-sync\` folder to \`C:\\ProgramData\\obs-studio\\plugins\\\`. See the README for details."
             echo
             echo "### Testing status"
             echo

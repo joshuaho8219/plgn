@@ -32,12 +32,18 @@ stream keys or account details in a report; they are not needed.
 
 ## Verifying a download
 
-Every release ZIP and DLL is built by the public GitHub Actions workflow in
-`.github/workflows/build.yaml` from the tagged source, and the workflow
-publishes `SHA256SUMS.txt`. Verify before installing:
+Every release file (installer EXE, ZIP, DLL) is built by the public GitHub
+Actions workflow in `.github/workflows/build.yaml` from the tagged source,
+and the workflow publishes `SHA256SUMS.txt`. Verify before installing:
 
 ```powershell
-Get-FileHash .\multistream-sync-1.0.0-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\multistream-sync-<version>-windows-x64-setup.exe -Algorithm SHA256
 ```
+
+The installer is not code-signed, so Windows SmartScreen may warn about it.
+It is built with Inno Setup from `installer/multistream-sync.iss`. It copies
+the plugin files into `%ProgramData%\obs-studio\plugins\multistream-sync`
+and registers one uninstall entry (Windows Settings → Apps), and does nothing
+else.
 
 or let `scripts/install-windows.ps1 -Sha256 <hash>` check it for you.

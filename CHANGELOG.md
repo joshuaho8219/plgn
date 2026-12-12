@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.1 - 2026-12-12
+
+Installation only; the plugin's behaviour is unchanged from 1.0.0.
+
+- New Windows installer (`multistream-sync-1.0.1-windows-x64-setup.exe`):
+  one click installs to `%ProgramData%\obs-studio\plugins\multistream-sync`,
+  waits for OBS to be closed, and adds an uninstall entry under
+  Windows Settings → Apps.
+- `install-windows.ps1` / `uninstall-windows.ps1`: ask for administrator
+  rights themselves, find the ZIP automatically, and keep the window open so
+  errors can be read.
+
 ## 1.0.0 - 2026-12-12
 
 First version.

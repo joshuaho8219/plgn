@@ -44,6 +44,24 @@ the virtual camera keep running.
 
 ## Installation
 
+### Option A: installer (recommended)
+
+1. Close OBS.
+2. From the [latest release](https://github.com/joshuaho8219/plgn/releases/latest)
+   download **`multistream-sync-<version>-windows-x64-setup.exe`** and run it.
+3. Click **Yes** on the Windows administrator prompt, then **Install**, then
+   **Finish**.
+4. Start OBS and open **Docks → Multistream Sync**.
+
+The installer isn't code-signed (a code-signing certificate costs money), so
+Windows SmartScreen may show *Windows protected your PC*. Click **More info**,
+then **Run anyway**. To check the file first, compare its hash with the value
+on the release page:
+`Get-FileHash .\multistream-sync-<version>-windows-x64-setup.exe`.
+
+If OBS is still open, the installer asks you to close it first. Running a
+newer installer later upgrades the plugin in place.
+
 ### What gets installed
 
 OBS Studio 32/33 load third-party plugins from one folder per plugin:
@@ -51,53 +69,49 @@ OBS Studio 32/33 load third-party plugins from one folder per plugin:
 ```
 C:\ProgramData\obs-studio\plugins\multistream-sync\
 ├── multistream-sync.dll
-└── data\
-    ├── manifest.json
-    └── locale\en-US.ini
+├── LICENSE.txt
+├── data\
+│   ├── manifest.json
+│   └── locale\en-US.ini
+└── uninstall\          (installer only: the uninstaller)
 ```
 
-That's the whole install. Nothing goes into `C:\Program Files\obs-studio`.
-The installer doesn't edit the registry or OBS settings, and it doesn't add
-services or startup items. It doesn't touch Aitum Multistream either. The
-plugin does *not* use the deprecated `bin\64bit` layout.
+That's the whole install. Nothing goes into `C:\Program Files\obs-studio`,
+and the plugin doesn't use the deprecated `bin\64bit` layout.
 
-### Option A: install script (recommended)
+The installer makes exactly one registry change: the uninstall entry for
+*Multistream Sync for OBS Studio* under Windows Settings → Apps. Uninstalling
+removes it. The installer doesn't change OBS settings, add shortcuts,
+services or startup items, download anything, or touch Aitum Multistream.
+The ZIP and the scripts below make no registry changes at all.
 
-1. From the [release page](https://github.com/joshuaho8219/plgn/releases/latest)
-   download `multistream-sync-1.0.0-windows-x64.zip`. Also download
-   [`install-windows.ps1`](https://github.com/joshuaho8219/plgn/raw/HEAD/scripts/install-windows.ps1)
-   and save it in the **same folder**, for example Downloads.
-2. Close OBS.
-3. Right-click `install-windows.ps1` and choose **Run with PowerShell**.
-   (Double-clicking only opens it in Notepad. Windows does that for every
-   PowerShell script.)
-4. Accept the Windows administrator prompt. The plugin folder can only be
-   written by administrators.
-5. The window shows **Installed to C:\ProgramData\obs-studio\plugins\multistream-sync**
-   in green, or an error in red. It stays open until you press Enter.
+### Option B: manual, from the ZIP
 
-The script finds the ZIP by itself: it looks next to the script, then in the
-current folder, then in Downloads. It refuses to run while OBS is open. If it
-finds an old copy in the legacy `bin\64bit` location, it warns you about it.
-To also verify the download, run it from a PowerShell window and pass the
-hash from the release page:
+1. Close OBS.
+2. Download `multistream-sync-<version>-windows-x64.zip` from the release
+   page. Optionally check
+   `Get-FileHash .\multistream-sync-<version>-windows-x64.zip` against the
+   release page.
+3. Extract the ZIP. It contains a single folder named `multistream-sync`.
+4. Copy that folder to `C:\ProgramData\obs-studio\plugins\` (create
+   `plugins` if needed; Windows asks for administrator permission). The final
+   path must be
+   `C:\ProgramData\obs-studio\plugins\multistream-sync\multistream-sync.dll`.
+5. Start OBS. **Tools → Plugin Manager** should list *Multistream Sync*, and
+   the OBS log should contain `[multistream-sync] ... loaded`.
+
+### Option C: install script, from the ZIP
+
+Save [`install-windows.ps1`](https://github.com/joshuaho8219/plgn/raw/HEAD/scripts/install-windows.ps1)
+in the same folder as the ZIP. Close OBS, right-click the script and choose
+**Run with PowerShell**, then accept the administrator prompt. Double-clicking
+a `.ps1` file only opens it in Notepad. The script finds the ZIP by itself,
+refuses to run while OBS is open, and keeps its window open until you press
+Enter. To verify the ZIP hash as well:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install-windows.ps1 -Sha256 <hash>
 ```
-
-### Option B: manual
-
-1. Close OBS.
-2. Check the download:
-   `Get-FileHash .\multistream-sync-1.0.0-windows-x64.zip -Algorithm SHA256`
-   must equal the value in `SHA256SUMS.txt`.
-3. Extract the ZIP. It contains a single folder named `multistream-sync`.
-4. Copy that folder to `C:\ProgramData\obs-studio\plugins\` (create
-   `plugins` if needed). The final path must be
-   `C:\ProgramData\obs-studio\plugins\multistream-sync\multistream-sync.dll`.
-5. Start OBS. **Tools → Plugin Manager** should list *Multistream Sync*, and
-   the OBS log should contain `[multistream-sync] ... loaded`.
 
 ---
 
@@ -155,24 +169,24 @@ including when OBS launches and when you turn sync on.
 
 ## Removal
 
-### Script
+### If you used the installer
 
-Close OBS, then right-click `scripts\uninstall-windows.ps1` and choose
-**Run with PowerShell**. Accept the administrator prompt. To also delete the
-plugin's settings, run it from a PowerShell window instead:
+Close OBS, then open Windows **Settings → Apps → Installed apps**, find
+*Multistream Sync for OBS Studio* and choose **Uninstall**. This removes the
+plugin folder and the uninstall entry.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\uninstall-windows.ps1 -RemoveSettings
-```
+### If you installed from the ZIP
 
-`-RemoveSettings` deletes the plugin's settings folder
-(`%APPDATA%\obs-studio\plugin_config\multistream-sync`).
+Close OBS and delete `C:\ProgramData\obs-studio\plugins\multistream-sync`.
+You can also right-click `scripts\uninstall-windows.ps1` and choose
+**Run with PowerShell**.
 
-### Manual
+### Settings
 
-1. Close OBS.
-2. Delete `C:\ProgramData\obs-studio\plugins\multistream-sync`.
-3. Optional: delete `%APPDATA%\obs-studio\plugin_config\multistream-sync`.
+Your sync preferences are kept on removal, so a reinstall picks them up
+again. To delete them too, delete
+`%APPDATA%\obs-studio\plugin_config\multistream-sync`, or run
+`powershell -ExecutionPolicy Bypass -File .\uninstall-windows.ps1 -RemoveSettings`.
 
 After removal, OBS and Aitum Multistream work exactly as before. The plugin
 never changed their settings, so there is nothing to restore. The empty
@@ -421,14 +435,21 @@ against the SHA-256 values in `buildspec.json`. It then builds
 `RelWithDebInfo` and writes these files to `release\`:
 
 - `release\RelWithDebInfo\multistream-sync\…` (install layout)
-- `release\multistream-sync-1.0.0-windows-x64.zip`
+- `release\multistream-sync-<version>-windows-x64.zip`
 - `release\SHA256SUMS.txt`
+
+To also build the installer EXE, install [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+and run:
+
+```powershell
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=<version> "/DSourceDir=$PWD\release\RelWithDebInfo\multistream-sync" "/DOutputDir=$PWD\release" "/DRepoRoot=$PWD" installer\multistream-sync.iss
+```
 
 ### Windows (GitHub Actions)
 
 Every push runs `.github/workflows/build.yaml` on `windows-2022` with warnings
-treated as errors. The run uploads the ZIP, the DLL, `SHA256SUMS.txt` and the
-PDB as artifacts, and prints the SHA-256 values in the run summary.
+treated as errors. The run builds the installer with Inno Setup and uploads
+the installer, the ZIP, the DLL, `SHA256SUMS.txt` and the PDB as artifacts, and prints the SHA-256 values in the run summary.
 
 ### Linux (for development and tests)
 
