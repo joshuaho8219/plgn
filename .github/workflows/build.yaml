@@ -79,3 +79,76 @@ jobs:
           name: ${{ steps.setup.outputs.pluginName }}-${{ steps.setup.outputs.pluginVersion }}-windows-x64-pdb-${{ github.sha }}
           path: build_x64/RelWithDebInfo/${{ steps.setup.outputs.pluginName }}.pdb
           if-no-files-found: warn
+
+  release:
+    name: GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows-x64
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check tag matches buildspec version
+        id: meta
+        run: |
+          version=$(jq -r .version buildspec.json)
+          name=$(jq -r .name buildspec.json)
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match buildspec version ${version}"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "name=${name}" >> "$GITHUB_OUTPUT"
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v6
+        with:
+          pattern: ${{ steps.meta.outputs.name }}-${{ steps.meta.outputs.version }}-windows-x64-*
+          path: dist
+          merge-multiple: true
+
+      - name: Verify checksums and write release notes
+        run: |
+          cd dist
+          tr -d '\r' < SHA256SUMS.txt > SHA256SUMS.unix && mv SHA256SUMS.unix SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          zip -q "${{ steps.meta.outputs.name }}-${{ steps.meta.outputs.version }}-windows-x64-pdb.zip" "${{ steps.meta.outputs.name }}.pdb"
+          rm "${{ steps.meta.outputs.name }}.pdb"
+          cd ..
+          {
+            awk '/^## /{if(found)exit} /^## '"${{ steps.meta.outputs.version }}"' /{found=1;next} found' CHANGELOG.md
+            echo
+            echo "### Install"
+            echo
+            echo "Windows x64, OBS Studio 32 or newer (tested with 33.0.3) and Aitum Multistream 1.0.10."
+            echo "Extract the ZIP and copy the \`multistream-sync\` folder to \`C:\\ProgramData\\obs-studio\\plugins\\\`,"
+            echo "or use \`scripts/install-windows.ps1\`. See the README for details and removal."
+            echo
+            echo "### Testing status"
+            echo
+            echo "All 16 scenarios and a privacy check pass in automated tests against real OBS 33.0.3 and"
+            echo "Aitum 1.0.10 builds on Linux with a local ingest server. Windows and real Twitch/YouTube"
+            echo "ingest have **not** been verified yet; see docs/TESTING.md for the manual checklist."
+            echo "Known Aitum 1.0.10 issue: stop Aitum outputs before switching OBS profiles (see README)."
+            echo
+            echo "### SHA-256"
+            echo
+            echo '```'
+            cat dist/SHA256SUMS.txt
+            echo '```'
+            echo
+            echo "Built by GitHub Actions run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} from ${GITHUB_SHA}."
+          } > notes.md
+          cat notes.md
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "Multistream Sync ${{ steps.meta.outputs.version }}" \
+            --notes-file notes.md \
+            --verify-tag
