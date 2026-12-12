@@ -22,14 +22,12 @@ function(set_target_properties_plugin target)
 
   set_target_properties(${target} PROPERTIES VERSION 0 SOVERSION ${PLUGIN_VERSION})
 
-  install(TARGETS ${target} RUNTIME DESTINATION "${target}/bin/64bit" LIBRARY DESTINATION "${target}/bin/64bit")
-
-  install(
-    FILES "$<TARGET_PDB_FILE:${target}>"
-    CONFIGURATIONS RelWithDebInfo Debug Release
-    DESTINATION "${target}/bin/64bit"
-    OPTIONAL
-  )
+  # OBS 32+/33 Windows plugin layout (frontend/plugin-manager/PluginModuleLoader_Windows.cpp):
+  #   %ProgramData%/obs-studio/plugins/<plugin>/<plugin>.dll
+  #   %ProgramData%/obs-studio/plugins/<plugin>/data/...
+  # The older <plugin>/bin/64bit layout is loaded by OBS only as a "legacy plugin".
+  # Debug symbols (.pdb) are not installed; CI publishes them separately.
+  install(TARGETS ${target} RUNTIME DESTINATION "${target}" LIBRARY DESTINATION "${target}")
 
   if(TARGET plugin-support)
     target_link_libraries(${target} PRIVATE plugin-support)

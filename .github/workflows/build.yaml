@@ -47,7 +47,7 @@ jobs:
       - name: SHA-256 checksums
         run: |
           $name = '${{ steps.setup.outputs.pluginName }}'
-          $dll = Get-Item "release/RelWithDebInfo/$name/bin/64bit/$name.dll"
+          $dll = Get-Item "release/RelWithDebInfo/$name/$name.dll"
           $zip = Get-Item "release/$name-*-windows-x64.zip"
           Copy-Item $dll.FullName "release/$name.dll"
           $lines = @()
@@ -69,3 +69,10 @@ jobs:
             release/${{ steps.setup.outputs.pluginName }}.dll
             release/SHA256SUMS.txt
           if-no-files-found: error
+
+      - name: Upload debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.setup.outputs.pluginName }}-${{ steps.setup.outputs.pluginVersion }}-windows-x64-pdb-${{ github.sha }}
+          path: build_x64/RelWithDebInfo/${{ steps.setup.outputs.pluginName }}.pdb
+          if-no-files-found: warn

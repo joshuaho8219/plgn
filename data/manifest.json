@@ -1,0 +1,16 @@
+{
+    "display_name": "Multistream Sync",
+    "id": "multistream-sync",
+    "name": "multistream-sync",
+    "version": "1.0.0",
+    "os_arch": "windows-x64",
+    "description": "Starts and stops selected Aitum Multistream outputs together with OBS's built-in stream.",
+    "long_description": "Open source. No network access, telemetry or automatic updates. Never reads stream keys.",
+    "urls": {
+        "repository": "https://github.com/joshuaho8219/plgn",
+        "website": "https://github.com/joshuaho8219/plgn",
+        "support": "https://github.com/joshuaho8219/plgn/issues"
+    },
+    "has_banner": false,
+    "has_icon": false
+}
