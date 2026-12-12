@@ -59,6 +59,15 @@ then **Run anyway**. To check the file first, compare its hash with the value
 on the release page:
 `Get-FileHash .\multistream-sync-<version>-windows-x64-setup.exe`.
 
+**Antivirus warnings.** New, unsigned installers are sometimes flagged by
+machine-learning heuristics. VirusTotal showed 4 of 69 engines flagging 1.0.1,
+all with generic labels such as `Wacatac.B!ml` or `ML:Win32/Generic`. Always
+compare the SHA-256 with the release page; a match means you have exactly the
+file GitHub Actions built from the public source. If your antivirus blocks
+it, use Option B (the ZIP contains only the DLL and text files) and report the
+false positive to your antivirus vendor. For Microsoft Defender use
+<https://www.microsoft.com/wdsi/filesubmission>.
+
 If OBS is still open, the installer asks you to close it first. Running a
 newer installer later upgrades the plugin in place.
 

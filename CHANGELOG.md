@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.2 - 2026-12-12
+
+Installer only; the plugin's behaviour is unchanged.
+
+- The installer now detects a running OBS through OBS's own "OBSStudioCore"
+  mutex (Inno Setup `AppMutex`) instead of a WMI process query. Generic
+  machine-learning antivirus heuristics flagged the 1.0.1 installer (4/69
+  engines on VirusTotal, all generic or ML labels) and this script was a
+  likely trigger.
+- Full version information (company, product, copyright) in the setup EXE.
+
 ## 1.0.1 - 2026-12-12
 
 Installation only; the plugin's behaviour is unchanged from 1.0.0.

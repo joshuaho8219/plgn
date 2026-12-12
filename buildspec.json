@@ -38,7 +38,7 @@
     },
     "name": "multistream-sync",
     "displayName": "Multistream Sync",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "author": "Multistream Sync contributors",
     "website": "https://github.com/joshuaho8219/plgn",
     "email": "multistream-sync@users.noreply.github.com"

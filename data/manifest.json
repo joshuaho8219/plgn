@@ -2,7 +2,7 @@
     "display_name": "Multistream Sync",
     "id": "multistream-sync",
     "name": "multistream-sync",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "os_arch": "windows-x64",
     "description": "Starts and stops selected Aitum Multistream outputs together with OBS's built-in stream.",
     "long_description": "Open source. No network access, telemetry or automatic updates. Never reads stream keys.",

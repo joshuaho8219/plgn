@@ -55,13 +55,24 @@ WizardStyle=modern
 SetupLogging=no
 CloseApplications=no
 RestartApplications=no
+; OBS Studio creates this named mutex while it runs (frontend/utility/
+; platform-windows.cpp, CheckIfAlreadyRunning). Inno Setup's built-in check
+; asks the user to close OBS before installing or uninstalling. No process
+; enumeration or scripting is used.
+AppMutex=OBSStudioCore
 VersionInfoVersion={#AppVersion}
+VersionInfoCompany=Multistream Sync contributors
 VersionInfoDescription=Multistream Sync for OBS Studio Setup
+VersionInfoProductName=Multistream Sync for OBS Studio
+VersionInfoProductVersion={#AppVersion}
+VersionInfoCopyright=Copyright (C) 2026 Multistream Sync contributors. GPL-2.0-or-later.
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
+SetupAppRunningError=OBS Studio is running.%n%nPlease close OBS, then click OK to continue, or Cancel to exit.
+UninstallAppRunningError=OBS Studio is running.%n%nPlease close OBS, then click OK to continue, or Cancel to exit.
 ReadyLabel1=Setup will install Multistream Sync, a plugin for OBS Studio 32 or newer that starts and stops Aitum Multistream outputs together with OBS's Start/Stop Streaming.
 FinishedHeadingLabel=Multistream Sync is installed
 FinishedLabelNoIcons=Start OBS Studio, then open Docks > Multistream Sync to choose which Aitum Multistream outputs follow your main stream.%n%nTo remove it later, use Windows Settings > Apps > Installed apps > Multistream Sync for OBS Studio.
@@ -80,44 +91,3 @@ Source: "{#RepoRoot}\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags:
 Type: dirifempty; Name: "{app}\data\locale"
 Type: dirifempty; Name: "{app}\data"
 Type: dirifempty; Name: "{app}"
-
-[Code]
-function IsObsRunning(): Boolean;
-var
-  Locator, Service, Procs: Variant;
-begin
-  Result := False;
-  try
-    Locator := CreateOleObject('WbemScripting.SWbemLocator');
-    Service := Locator.ConnectServer('.', 'root\CIMV2');
-    Procs := Service.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''obs64.exe''');
-    Result := Procs.Count > 0;
-  except
-    { If WMI is unavailable, do not block: files are replaced on next OBS start anyway. }
-    Result := False;
-  end;
-end;
-
-function WaitForObsClosed(const Action: String): Boolean;
-begin
-  Result := True;
-  while IsObsRunning() do
-  begin
-    if SuppressibleMsgBox('OBS Studio is running. Please close OBS, then click OK to ' + Action + '.' + #13#10#13#10 +
-                          'Click Cancel to exit.', mbInformation, MB_OKCANCEL, IDCANCEL) = IDCANCEL then
-    begin
-      Result := False;
-      Exit;
-    end;
-  end;
-end;
-
-function InitializeSetup(): Boolean;
-begin
-  Result := WaitForObsClosed('continue installing');
-end;
-
-function InitializeUninstall(): Boolean;
-begin
-  Result := WaitForObsClosed('continue removing Multistream Sync');
-end;
