@@ -63,23 +63,28 @@ plugin does *not* use the deprecated `bin\64bit` layout.
 
 ### Option A: install script (recommended)
 
-1. Download `multistream-sync-1.0.0-windows-x64.zip` and `SHA256SUMS.txt`
-   from the GitHub Actions build artifacts or the release page.
+1. From the [release page](https://github.com/joshuaho8219/plgn/releases/latest)
+   download `multistream-sync-1.0.0-windows-x64.zip`. Also download
+   [`install-windows.ps1`](https://github.com/joshuaho8219/plgn/raw/HEAD/scripts/install-windows.ps1)
+   and save it in the **same folder**, for example Downloads.
 2. Close OBS.
-3. Open **PowerShell as administrator** (`ProgramData\obs-studio\plugins`
-   can only be written by administrators) and run:
+3. Right-click `install-windows.ps1` and choose **Run with PowerShell**.
+   (Double-clicking only opens it in Notepad. Windows does that for every
+   PowerShell script.)
+4. Accept the Windows administrator prompt. The plugin folder can only be
+   written by administrators.
+5. The window shows **Installed to C:\ProgramData\obs-studio\plugins\multistream-sync**
+   in green, or an error in red. It stays open until you press Enter.
 
-   ```powershell
-   cd <folder containing the source checkout>
-   .\scripts\install-windows.ps1 -Zip <path>\multistream-sync-1.0.0-windows-x64.zip -Sha256 <hash from SHA256SUMS.txt>
-   ```
+The script finds the ZIP by itself: it looks next to the script, then in the
+current folder, then in Downloads. It refuses to run while OBS is open. If it
+finds an old copy in the legacy `bin\64bit` location, it warns you about it.
+To also verify the download, run it from a PowerShell window and pass the
+hash from the release page:
 
-   The script checks the hash (when `-Sha256` is given) and refuses to run
-   while OBS is open. It then copies the plugin folder into place. If it finds
-   an old copy in the legacy `bin\64bit` location, it warns you about it.
-   PowerShell may block unsigned scripts. If it does, allow them for this
-   session only with
-   `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-windows.ps1 -Sha256 <hash>
+```
 
 ### Option B: manual
 
@@ -152,13 +157,15 @@ including when OBS launches and when you turn sync on.
 
 ### Script
 
-Close OBS, open **PowerShell as administrator** and run:
+Close OBS, then right-click `scripts\uninstall-windows.ps1` and choose
+**Run with PowerShell**. Accept the administrator prompt. To also delete the
+plugin's settings, run it from a PowerShell window instead:
 
 ```powershell
-.\scripts\uninstall-windows.ps1
+powershell -ExecutionPolicy Bypass -File .\uninstall-windows.ps1 -RemoveSettings
 ```
 
-Add `-RemoveSettings` to also delete the plugin's settings folder
+`-RemoveSettings` deletes the plugin's settings folder
 (`%APPDATA%\obs-studio\plugin_config\multistream-sync`).
 
 ### Manual
