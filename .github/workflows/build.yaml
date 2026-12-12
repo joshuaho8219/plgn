@@ -64,7 +64,7 @@ jobs:
           "### SHA-256`n``````n$($lines -join "`n")`n``````" >> $env:GITHUB_STEP_SUMMARY
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: ${{ steps.setup.outputs.pluginName }}-${{ steps.setup.outputs.pluginVersion }}-windows-x64-${{ github.sha }}
           path: |
@@ -74,7 +74,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload debug symbols
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: ${{ steps.setup.outputs.pluginName }}-${{ steps.setup.outputs.pluginVersion }}-windows-x64-pdb-${{ github.sha }}
           path: build_x64/RelWithDebInfo/${{ steps.setup.outputs.pluginName }}.pdb
