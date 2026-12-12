@@ -1,0 +1,71 @@
+name: Build
+
+on:
+  push:
+    branches: ['**']
+    tags: ['*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-x64:
+    name: Windows x64
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read buildspec
+        id: setup
+        run: |
+          $BuildSpec = Get-Content -Path buildspec.json -Raw | ConvertFrom-Json
+          "pluginName=$($BuildSpec.name)" >> $env:GITHUB_OUTPUT
+          "pluginVersion=$($BuildSpec.version)" >> $env:GITHUB_OUTPUT
+
+      - name: Build plugin
+        uses: ./.github/actions/build-plugin
+        with:
+          target: x64
+          config: RelWithDebInfo
+
+      - name: Package portable ZIP
+        uses: ./.github/actions/package-plugin
+        with:
+          target: x64
+          config: RelWithDebInfo
+          package: false
+
+      - name: SHA-256 checksums
+        run: |
+          $name = '${{ steps.setup.outputs.pluginName }}'
+          $dll = Get-Item "release/RelWithDebInfo/$name/bin/64bit/$name.dll"
+          $zip = Get-Item "release/$name-*-windows-x64.zip"
+          Copy-Item $dll.FullName "release/$name.dll"
+          $lines = @()
+          foreach ($f in @((Get-Item "release/$name.dll"), $zip)) {
+            $h = (Get-FileHash -Algorithm SHA256 -Path $f.FullName).Hash.ToLowerInvariant()
+            $lines += "$h  $($f.Name)"
+            Write-Output "::notice title=SHA-256 $($f.Name)::$h"
+          }
+          $lines | Set-Content -Encoding ascii -Path release/SHA256SUMS.txt
+          Get-Content release/SHA256SUMS.txt
+          "### SHA-256`n``````n$($lines -join "`n")`n``````" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.setup.outputs.pluginName }}-${{ steps.setup.outputs.pluginVersion }}-windows-x64-${{ github.sha }}
+          path: |
+            release/${{ steps.setup.outputs.pluginName }}-*-windows-x64.zip
+            release/${{ steps.setup.outputs.pluginName }}.dll
+            release/SHA256SUMS.txt
+          if-no-files-found: error
