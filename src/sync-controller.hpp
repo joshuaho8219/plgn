@@ -91,6 +91,7 @@ private:
 		OutputState state = OutputState::Unknown;
 		bool requestedBySync = false; // started by this plugin in this session
 		int stopAttempts = 0;
+		int reconnects = 0;           // reconnect signals since the last start
 		uint64_t op = 0;              // token of the latest start/stop operation
 		std::string detail;
 		obs_weak_output_t *weak = nullptr; // libobs output being observed
@@ -130,6 +131,7 @@ private:
 	static void OnPrimaryReconnect(void *data, calldata_t *cd);
 	static void OnPrimaryReconnectSuccess(void *data, calldata_t *cd);
 
+	void WarnActiveOutputsOnProfileChange();
 	void MergeOutputList(const std::vector<DiscoveredOutput> &list);
 	void ResetEntries();
 	Entry *Find(const std::string &name);

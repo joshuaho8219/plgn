@@ -115,9 +115,14 @@ SyncDock::SyncDock(SyncController *controller, QWidget *parent) : QWidget(parent
 
 void SyncDock::Rebuild()
 {
+	/* Deferred deletion: Rebuild() can run from inside a row checkbox's own
+	 * toggled() signal (deselecting a missing output removes its row). */
 	for (auto &r : rows_) {
-		delete r.check;
-		delete r.status;
+		for (QWidget *w : {static_cast<QWidget *>(r.check), static_cast<QWidget *>(r.status)}) {
+			outputsLayout_->removeWidget(w);
+			w->hide();
+			w->deleteLater();
+		}
 	}
 	rows_.clear();
 	if (!controller_)

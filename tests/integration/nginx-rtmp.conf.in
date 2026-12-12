@@ -1,0 +1,39 @@
+# Local RTMP ingest used by the integration tests. Stands in for Twitch and
+# YouTube. Listens on 127.0.0.1 only.
+load_module @RTMP_MODULE@;
+worker_processes 1;
+daemon off;
+master_process off;
+error_log @WORKDIR@/nginx-error.log warn;
+pid @WORKDIR@/nginx.pid;
+
+events {
+    worker_connections 64;
+}
+
+rtmp {
+    server {
+        listen 127.0.0.1:1935;
+        chunk_size 4096;
+
+        application twitch   { live on; }
+        application youtube  { live on; }
+        application youtube2 { live on; }
+        # Rejects every publish: emulates a secondary output with an invalid
+        # stream key.
+        application badkey   { live on; deny publish all; }
+    }
+}
+
+http {
+    access_log off;
+    client_body_temp_path @WORKDIR@/nginx-tmp;
+    proxy_temp_path @WORKDIR@/nginx-tmp;
+    fastcgi_temp_path @WORKDIR@/nginx-tmp;
+    uwsgi_temp_path @WORKDIR@/nginx-tmp;
+    scgi_temp_path @WORKDIR@/nginx-tmp;
+    server {
+        listen 127.0.0.1:8089;
+        location /stat { rtmp_stat all; }
+    }
+}

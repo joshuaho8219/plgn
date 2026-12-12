@@ -35,6 +35,10 @@ constexpr std::array<int, 7> kVerifyDelaysMs = {250, 500, 1000, 2000, 4000, 8000
  * (e.g. a confirmation dialog was declined). Start is never retried. */
 constexpr int kMaxStopAttempts = 2;
 
+/* Reconnect signals after which an output is flagged (typically a rejected
+ * stream key). Reconnecting itself is handled by libobs, never by us. */
+constexpr int kRepeatedReconnects = 3;
+
 bool IsTransitional(OutputState s)
 {
 	return s == OutputState::Starting || s == OutputState::Connecting || s == OutputState::Stopping;
@@ -94,6 +98,7 @@ void SyncController::OnFrontendEvent(enum obs_frontend_event event)
 		});
 		break;
 	case OBS_FRONTEND_EVENT_PROFILE_CHANGING:
+		WarnActiveOutputsOnProfileChange();
 		SaveSettings();
 		break;
 	case OBS_FRONTEND_EVENT_PROFILE_CHANGED: {
@@ -344,6 +349,7 @@ void SyncController::QueueStart(Entry &e)
 	e.state = OutputState::Starting;
 	e.requestedBySync = true;
 	e.stopAttempts = 0;
+	e.reconnects = 0;
 	e.detail.clear();
 	const uint64_t op = ++e.op;
 	const uint64_t gen = generation_;
@@ -631,7 +637,16 @@ void SyncController::HandleSecondarySignal(const std::string &name, uint64_t bin
 	case SignalKind::Reconnect:
 		if (e->state != OutputState::Stopping) {
 			e->state = OutputState::Reconnecting;
+			e->reconnects++;
 			obs_log(LOG_WARNING, "output '%s' is reconnecting (handled by OBS/Aitum)", name.c_str());
+			if (e->reconnects >= kRepeatedReconnects) {
+				e->detail = obs_module_text("Error.RepeatedReconnects");
+				if (e->reconnects == kRepeatedReconnects)
+					obs_log(LOG_WARNING,
+						"output '%s' keeps reconnecting; check its server and stream key in "
+						"Aitum Multistream",
+						name.c_str());
+			}
 		}
 		break;
 	case SignalKind::ReconnectSuccess:
@@ -849,6 +864,26 @@ void SyncController::MergeOutputList(const std::vector<DiscoveredOutput> &list)
 			e.name = name;
 			e.state = OutputState::Missing;
 			entries_.push_back(std::move(e));
+		}
+	}
+}
+
+void SyncController::WarnActiveOutputsOnProfileChange()
+{
+	/* Verified in Aitum Multistream 1.0.10: outputs are per profile, and an
+	 * output still active during a profile switch keeps running without a
+	 * dock button (it cannot be stopped from Aitum's dock any more), and its
+	 * later "stop" callback touches that deleted button. Nothing here can
+	 * veto the switch, so make the situation visible. */
+	for (auto &e : entries_) {
+		if (!e.listed)
+			continue;
+		if (IsTransitional(e.state) || IsOutputLiveNow(e)) {
+			obs_log(LOG_WARNING,
+				"Aitum Multistream output '%s' is still active while the OBS profile changes. "
+				"Aitum Multistream can no longer stop it from its dock, and it may destabilize "
+				"OBS when it stops. Stop all Aitum outputs before switching profiles.",
+				e.name.c_str());
 		}
 	}
 }

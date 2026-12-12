@@ -22,7 +22,7 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Read buildspec
         id: setup
@@ -57,11 +57,14 @@ jobs:
             Write-Output "::notice title=SHA-256 $($f.Name)::$h"
           }
           $lines | Set-Content -Encoding ascii -Path release/SHA256SUMS.txt
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $entries = [System.IO.Compression.ZipFile]::OpenRead($zip.FullName).Entries | ForEach-Object { $_.FullName }
+          Write-Output "::notice title=ZIP layout::$($entries -join ', ')"
           Get-Content release/SHA256SUMS.txt
           "### SHA-256`n``````n$($lines -join "`n")`n``````" >> $env:GITHUB_STEP_SUMMARY
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: ${{ steps.setup.outputs.pluginName }}-${{ steps.setup.outputs.pluginVersion }}-windows-x64-${{ github.sha }}
           path: |
@@ -71,7 +74,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload debug symbols
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: ${{ steps.setup.outputs.pluginName }}-${{ steps.setup.outputs.pluginVersion }}-windows-x64-pdb-${{ github.sha }}
           path: build_x64/RelWithDebInfo/${{ steps.setup.outputs.pluginName }}.pdb
