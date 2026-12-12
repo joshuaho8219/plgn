@@ -147,8 +147,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" dist/* \
-            --repo "${GITHUB_REPOSITORY}" \
-            --title "Multistream Sync ${{ steps.meta.outputs.version }}" \
-            --notes-file notes.md \
-            --verify-tag
+          # Works both for a pushed tag and for a release first created in the
+          # GitHub web UI (which creates the tag and triggers this workflow).
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" dist/* --repo "${GITHUB_REPOSITORY}" --clobber
+            gh release edit "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+              --title "Multistream Sync ${{ steps.meta.outputs.version }}" --notes-file notes.md
+          else
+            gh release create "${GITHUB_REF_NAME}" dist/* \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "Multistream Sync ${{ steps.meta.outputs.version }}" \
+              --notes-file notes.md \
+              --verify-tag
+          fi
